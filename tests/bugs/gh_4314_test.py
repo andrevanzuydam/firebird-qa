@@ -137,16 +137,15 @@ def test_1(act: Action, capsys):
         ................-> Bitmap
         ....................-> Index "PUBLIC"."RF_REL_NAME" Range Scan (full match)
         Select Expression
-        ....-> Filter
-        ........-> Nested Loop Join (outer)
-        ............-> Filter
-        ................-> Table "PUBLIC"."RR" as "D" "R" Access By ID
-        ....................-> Bitmap
-        ........................-> Index "PUBLIC"."RR_ID" Range Scan (upper bound: 1/1)
-        ............-> Filter
-        ................-> Table "PUBLIC"."RF" as "D" "PUBLIC"."RF" Access By ID
-        ....................-> Bitmap
-        ........................-> Index "PUBLIC"."RF_REL_NAME" Range Scan (full match)
+        ....-> Nested Loop Join (outer)
+        ........-> Filter
+        ............-> Table "PUBLIC"."RR" as "D" "R" Access By ID
+        ................-> Bitmap
+        ....................-> Index "PUBLIC"."RR_ID" Range Scan (upper bound: 1/1)
+        ........-> Filter
+        ............-> Table "PUBLIC"."RF" as "D" "PUBLIC"."RF" Access By ID
+        ................-> Bitmap
+        ....................-> Index "PUBLIC"."RF_REL_NAME" Range Scan (full match)
     """
     
     act.expected_stdout = expected_stdout_5x if act.is_version('<6') else expected_stdout_6x
