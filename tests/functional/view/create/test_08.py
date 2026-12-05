@@ -25,9 +25,11 @@ def test_1(act: Action):
 
     SQL_SCHEMA_PREFIX = '' if act.is_version('<6') else '"PUBLIC".'
     TEST_VEW_NAME = "V_TEST" if act.is_version('<6') else f'{SQL_SCHEMA_PREFIX}"V_TEST"'
+    # 6.0 names the view's CHECK OPTION instead of an empty constraint (#1560)
+    CHECK_MSG = f'CHECK constraint  on view or table {TEST_VEW_NAME}' if act.is_version('<6') else f'CHECK OPTION of view {TEST_VEW_NAME}'
     expected_stdout = f"""
         Statement failed, SQLSTATE = 23000
-        Operation violates CHECK constraint  on view or table {TEST_VEW_NAME}
+        Operation violates {CHECK_MSG}
     """
     act.expected_stdout = expected_stdout
     act.execute(combine_output = True)

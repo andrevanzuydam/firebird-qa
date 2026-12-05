@@ -83,21 +83,21 @@ def test_1(act: Action):
 
     expected_stdout_6x = """
         Statement failed, SQLSTATE = 23000
-        Operation violates CHECK constraint  on view or table "PUBLIC"."V_TEST"
+        Operation violates CHECK OPTION of view "PUBLIC"."V_TEST"
         -At trigger "PUBLIC"."CHECK_1"
 
         N1                              2
         N2                              3
 
         Statement failed, SQLSTATE = 23000
-        Operation violates CHECK constraint  on view or table "PUBLIC"."V_TEST"
+        Operation violates CHECK OPTION of view "PUBLIC"."V_TEST"
         -At trigger "PUBLIC"."CHECK_3"
 
         N1                              2
         N2                              4
 
         Statement failed, SQLSTATE = 23000
-        Operation violates CHECK constraint  on view or table "PUBLIC"."V_TEST"
+        Operation violates CHECK OPTION of view "PUBLIC"."V_TEST"
         -At trigger "PUBLIC"."CHECK_5111"
 
         N1                              3
