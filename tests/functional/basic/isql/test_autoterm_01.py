@@ -67,6 +67,7 @@ def test_1(act: Action):
         Access Plan: OFF
         Access Plan only: OFF
         Explain Access Plan: OFF
+        SQL dialect: 3
         Display BLOB type: 1
         Set names: NONE
         Column headings: ON

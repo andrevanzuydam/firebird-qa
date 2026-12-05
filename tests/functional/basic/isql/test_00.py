@@ -137,18 +137,22 @@ fb6x_checked_stdout = """
     SET COUNT              -- toggle count of selected rows on/off
     SET MAXROWS [<n>]      -- limit select stmt to <n> rows, zero is no limit
     SET ECHO               -- toggle command echo on/off
+    SET EXEC_PATH_DISPLAY BLR|OFF -- toggle display of a statement's execution path
     SET EXPLAIN            -- toggle display of query access plan in the explained form
     SET HEADING            -- toggle display of query column titles
     SET KEEP_TRAN_params   -- toggle to keep or not to keep text of following successful SET TRANSACTION statement
     SET LIST               -- toggle column or table display format
+    SET LOCAL_TIMEOUT <n>  -- set the next statement's timeout to <n> milliseconds
     SET NAMES <csname>     -- set name of runtime character set
     SET PER_TABle_stats    -- toggle display of detailed per-table statistics
     SET PLAN               -- toggle display of query access plan
     SET PLANONLY           -- toggle display of query plan without executing
     SET SQL DIALECT <n>    -- set sql dialect to <n>
+    SET SQLDA_DISPLAY      -- toggle display of the raw SQLVAR information
     SET STATs              -- toggle display of performance statistics
     SET TIME               -- toggle display of timestamp with DATE values
     SET TERM <string>      -- change statement terminator string
+    SET WARNINGS           -- toggle display of warnings
     SET WIDTH <col> [<n>]  -- set/unset print width to <n> for column <col>
     SET WIRE_stats         -- toggle display of wire (network) statistics
     All commands may be abbreviated to letters in CAPitals
