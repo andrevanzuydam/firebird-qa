@@ -48,8 +48,30 @@ select 'power( 3.0, -2 )', power( 3.0, -2 ) from RDB$DATABASE
 
 act = isql_act('db', test_script)
 
-expected_stdout = """
+expected_stdout_5x = """
 
+=================== =======================
+power( 3, 2 )             9.000000000000000
+power( -3, 2 )            9.000000000000000
+power( 3, -2 )           0.1111111111111111
+power( -3, -2 )          0.1111111111111111
+power( 3, 2.0 )           9.000000000000000
+power( 3, -2.0 )         0.1111111111111111
+power( -3, 2.0 )          9.000000000000000
+power( -3, -2.0 )        0.1111111111111111
+power( -3.0, 2 )          9.000000000000000
+power( -3.0, 2.0 )        9.000000000000000
+power( -3.0, -2.0 )      0.1111111111111111
+power( 3.0, -2.0 )       0.1111111111111111
+power( 3.0, 2.0 )         9.000000000000000
+power( 3.0, 2 )           9.000000000000000
+power( 3.0, -2 )         0.1111111111111111
+
+"""
+
+# 6.x names UNION columns as their expressions are named alone (CONSTANT, POWER), gh-6182.
+expected_stdout_6x = """
+CONSTANT                              POWER
 =================== =======================
 power( 3, 2 )             9.000000000000000
 power( -3, 2 )            9.000000000000000
@@ -71,7 +93,7 @@ power( 3.0, -2 )         0.1111111111111111
 
 @pytest.mark.version('>=3.0')
 def test_1(act: Action):
-    act.expected_stdout = expected_stdout
+    act.expected_stdout = expected_stdout_5x if act.is_version('<6') else expected_stdout_6x
     act.execute()
     assert act.clean_stdout == act.clean_expected_stdout
 
