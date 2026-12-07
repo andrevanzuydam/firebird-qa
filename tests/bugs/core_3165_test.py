@@ -14,7 +14,7 @@ DESCRIPTION:
     the row and the computed values.
 JIRA:        CORE-3165
 NOTES:
-    Confirmed bug on 6.0.0.2550-427c899 (also 5.0.4, 4.0.7 and 3.0.14): restore fails with
+    Confirmed bug on 6.0.0.2550-427c899 (also 5.0.4 and 3.0.14): restore fails with
     "new record size of 1120082 bytes is too big".
     Checked on 6.0.0.2550-427c899 with the fix (gbak stores a placeholder computed BLR in the first
     phase of the restore).
@@ -61,7 +61,7 @@ expected_stdout = f"""
 fbk_file = temp_file('core_3165.fbk')
 fdb_file = temp_file('core_3165.fdb')
 
-@pytest.mark.version('>=3.0')
+@pytest.mark.version('>=6.0')
 def test_1(act: Action, fbk_file: Path, fdb_file: Path):
     act.gbak(switches = ['-b', act.db.dsn, str(fbk_file)])
 
