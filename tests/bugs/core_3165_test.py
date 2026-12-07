@@ -15,7 +15,7 @@ DESCRIPTION:
 JIRA:        CORE-3165
 NOTES:
     Confirmed bug on 6.0.0.2550-427c899 (also 5.0.4 and 3.0.14): restore fails with
-    "new record size of 1120082 bytes is too big".
+    "new record size of 1120140 bytes is too big".
     Checked on 6.0.0.2550-427c899 with the fix (gbak stores a placeholder computed BLR in the first
     phase of the restore).
 """
