@@ -1,8 +1,8 @@
 #coding:utf-8
 
 """
-ID:          issue-NNNN
-ISSUE:       https://github.com/FirebirdSQL/firebird/issues/NNNN
+ID:          issue-9416
+ISSUE:       https://github.com/FirebirdSQL/firebird/issues/9416
 TITLE:       After backup/restore, computed fields lose their rows in RDB$DEPENDENCIES
 DESCRIPTION:
     A table has computed fields that use a stored function, a procedure's output column, another
