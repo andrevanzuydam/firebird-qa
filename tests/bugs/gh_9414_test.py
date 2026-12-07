@@ -1,8 +1,8 @@
 #coding:utf-8
 
 """
-ID:          issue-NNNN
-ISSUE:       https://github.com/FirebirdSQL/firebird/issues/NNNN
+ID:          issue-9414
+ISSUE:       https://github.com/FirebirdSQL/firebird/issues/9414
 TITLE:       Foreign key type check is skipped when the master table was created in the same transaction
 DESCRIPTION:
     A foreign key must have the same type as the key it references: INTEGER referencing VARCHAR(10) is refused
