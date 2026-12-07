@@ -15,6 +15,7 @@ DESCRIPTION:
 NOTES:
     Confirmed problem on 6.0.0.2550-427c899.
     Same cause as issues 3440 (CORE-3060) and 6384 (CORE-6135).
+    Checked on 6.0.0.2550-427c899 with the fix (26c58918).
 """
 
 import pytest
@@ -65,7 +66,7 @@ expected_stdout = """
     UNUSED_IMPLICIT_DOMAINS 0
 """
 
-@pytest.mark.version('>=3.0')
+@pytest.mark.version('>=6.0')
 def test_1(act: Action):
     act.expected_stdout = expected_stdout
     act.execute(combine_output = True)

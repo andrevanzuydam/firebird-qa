@@ -14,6 +14,7 @@ DESCRIPTION:
 NOTES:
     Confirmed problem on 3.0.14.33856, 4.0.7.3271, 5.0.4.1812 and 6.0.0.2550-427c899.
     Same cause as issues 5140 (CORE-4844) and 6384 (CORE-6135).
+    Checked on 6.0.0.2550-427c899 with the fix (26c58918).
 """
 
 import pytest
@@ -61,7 +62,7 @@ expected_stdout = """
     FIELD_NAME ID
 """
 
-@pytest.mark.version('>=3.0')
+@pytest.mark.version('>=6.0')
 def test_1(act: Action):
     act.expected_stdout = expected_stdout
     act.execute(combine_output = True)
