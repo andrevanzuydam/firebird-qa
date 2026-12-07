@@ -11,9 +11,9 @@ DESCRIPTION:
     Test runs both procedures as a user with no privileges of its own on the table: both must update their
     column, and each procedure must still be refused the column granted to the other one.
 NOTES:
-    Confirmed bug on 6.0.0.2548-427c899 and 5.0.3: 'execute procedure p1' fails with
-    "no permission for UPDATE access to TABLE".
-    Checked on 6.0.0.2548-427c899 with the fix.
+    Confirmed bug on 6.0.0.2550-427c899, 5.0.4.1812 and 3.0.14.33856: 'execute procedure p1' fails with
+    "no permission for UPDATE access to TABLE" and N1 is not changed.
+    Checked on 6.0.0.2550-427c899 with the fix.
 """
 
 import pytest
