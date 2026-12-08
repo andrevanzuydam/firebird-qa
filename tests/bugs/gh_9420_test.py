@@ -9,8 +9,9 @@ DESCRIPTION:
     reads it, so an expression or condition that depends on the session (its time zone, its DECFLOAT
     rounding, the current date) stores different keys for the same value and a query through the
     index misses rows. CREATE INDEX now refuses such an expression or condition.
-    Test checks three refused shapes - a cast from a type with a time zone, a DECFLOAT cast that
-    rounds, and CURRENT_DATE in a partial index (issue 9355) - and two that stay allowed.
+    Test checks four refused shapes - a cast from a type with a time zone, the same cast behind a
+    COMPUTED BY column, a DECFLOAT cast that rounds, and CURRENT_DATE in a partial index (issue 9355) -
+    and two that stay allowed.
 NOTES:
     Before the fix, a second attachment at +02:00 (or rounding DECFLOAT down) made the index return
     1 row where a natural scan returned 2; confirmed on 4.0.7.3271, 5.0.4.1812 and 6.0.0.2550-427c899.
@@ -24,10 +25,12 @@ db = db_factory()
 
 test_script = """
     set list on;
-    create table t (id integer, ts timestamp with time zone, v decfloat(16), due date);
+    create table t (id integer, ts timestamp with time zone, v decfloat(16), due date,
+        ts_local computed by (cast(ts as timestamp)));
     commit;
 
     create index t_local on t computed by (cast(ts as timestamp));
+    create index t_comp on t computed by (ts_local);
     create index d_int on t computed by (cast(v as integer));
     create index t_due on t (due) where due <= current_date;
 
@@ -44,15 +47,19 @@ expected_stdout = """
     Statement failed, SQLSTATE = 42000
     unsuccessful metadata update
     -CREATE INDEX "PUBLIC"."T_LOCAL" failed
-    -Expression or condition of index "PUBLIC"."T_LOCAL" depends on the session time zone, which can differ between sessions
+    -Expression or condition of index "PUBLIC"."T_LOCAL" depends on the session (SET TIME ZONE)
+    Statement failed, SQLSTATE = 42000
+    unsuccessful metadata update
+    -CREATE INDEX "PUBLIC"."T_COMP" failed
+    -Expression or condition of index "PUBLIC"."T_COMP" depends on the session (SET TIME ZONE)
     Statement failed, SQLSTATE = 42000
     unsuccessful metadata update
     -CREATE INDEX "PUBLIC"."D_INT" failed
-    -Expression or condition of index "PUBLIC"."D_INT" depends on the DECFLOAT rounding mode, which can differ between sessions
+    -Expression or condition of index "PUBLIC"."D_INT" depends on the session (SET DECFLOAT ROUND)
     Statement failed, SQLSTATE = 42000
     unsuccessful metadata update
     -CREATE INDEX "PUBLIC"."T_DUE" failed
-    -Expression or condition of index "PUBLIC"."T_DUE" depends on CURRENT_DATE, which can differ between sessions
+    -Expression or condition of index "PUBLIC"."T_DUE" depends on the session (CURRENT_DATE)
     CREATED D_TRUNC
     CREATED T_HOUR
 """
