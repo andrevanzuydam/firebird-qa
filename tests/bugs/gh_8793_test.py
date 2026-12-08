@@ -17,9 +17,8 @@ NOTES:
     [08.12.2026]
         Changed for #9420: CREATE INDEX no longer accepts an expression that depends on the session
         (RDB$GET_CONTEXT here), see https://github.com/FirebirdSQL/firebird/issues/9420.
-        The index now takes its key from a table, through a stored function, and the table is changed after
-        the index is built, so restore still fails to build it, with the same messages. (A subquery in the
-        index expression is refused too, so the function is needed.)
+        The index now takes its key from a table (scalar subquery) that is changed after the index is built,
+        so restore still fails to build it, with the same messages.
 """
 import locale
 import re
@@ -33,15 +32,12 @@ from firebird.qa import *
 init_script = """
     create table tmp(k int);
     insert into tmp(k) values(1);
-    set term ^;
-    create function f_k returns int as begin return coalesce((select k from tmp), 0); end ^
-    set term ;^
     create table test(id int);
     insert into test select row_number()over() from rdb$types rows 10;
     commit;
     -- Keys are built while tmp.k = 1, so they are unique. Changing tmp.k does not touch the index,
     -- but restore builds it again with tmp.k = 0: every key becomes 0 and the unique index fails.
-    create unique index test_x_unq on test computed by ( f_k() * id );
+    create unique index test_x_unq on test computed by ( coalesce((select k from tmp), 0) * id );
     commit;
     update tmp set k = 0;
     commit;
