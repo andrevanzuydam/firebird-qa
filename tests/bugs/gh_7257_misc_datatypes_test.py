@@ -20,13 +20,8 @@ NOTES:
         Checked on 6.0.0.863; 5.0.3.1668.
     [08.12.2026]
         Changed for #9420: CREATE INDEX in 6.x refuses an expression or condition that depends on the session
-        (https://github.com/FirebirdSQL/firebird/issues/9420). Two passes built such a partial index:
-        * 'date' used "where f01 = current_date"; it now uses date '01.01.2020'. The random dates are in 2000-2002,
-          so 10 rows still match.
-        * 'double precision' used -2.2250738585072014e-308. Its digits and exponent give a scale of -324, which
-          the engine can't parse as a double, so the literal is DECFLOAT and "f01 = <decfloat>" rounds in the
-          session's mode. It now uses -1.7976931348623157e+308 (-DBL_MAX), which stays a double. The random values
-          are never negative, so 10 rows still match.
+        (https://github.com/FirebirdSQL/firebird/issues/9420). The 'date' pass used "where f01 = current_date";
+        it now uses date '01.01.2020'. The random dates are in 2000-2002, so 10 rows still match.
         The refusal itself is checked in tests/bugs/gh_9420_test.py.
 """
 
@@ -166,7 +161,7 @@ def test_1(act: Action, capsys):
     
     run_ddl_dml(act, capsys, 'smallint', -32768, 32767, True)
     run_ddl_dml(act, capsys, 'bigint', -9223372036854775808, 9223372036854775807, True)
-    run_ddl_dml(act, capsys, 'double precision', -1.7976931348623157e+308, 1.7976931348623158e+308, True)
+    run_ddl_dml(act, capsys, 'double precision', -2.2250738585072014e-308, 1.7976931348623158e+308, True)
     run_ddl_dml(act, capsys, 'int128', Decimal(-170141183460469231731687303715884105728), Decimal(170141183460469231731687303715884105727), True)
     run_ddl_dml(act, capsys, 'decfloat', 0, Decimal(1.7976931348623158e+308), True)
     run_ddl_dml(act, capsys, 'date', None, None)
