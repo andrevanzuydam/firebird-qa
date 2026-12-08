@@ -1,8 +1,8 @@
 #coding:utf-8
 
 """
-ID:          issue-NNNN
-ISSUE:       https://github.com/FirebirdSQL/firebird/issues/NNNN
+ID:          issue-9420
+ISSUE:       https://github.com/FirebirdSQL/firebird/issues/9420
 TITLE:       Expression index keys depend on the session's time zone and DECFLOAT rounding
 DESCRIPTION:
     An expression index whose expression depends on a session setting stores each key in the
