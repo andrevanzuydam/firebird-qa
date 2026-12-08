@@ -5,18 +5,16 @@ ID:          issue-9420
 ISSUE:       https://github.com/FirebirdSQL/firebird/issues/9420
 TITLE:       Expression index keys depend on the session's time zone and DECFLOAT rounding
 DESCRIPTION:
-    An expression index whose expression depends on a session setting stores each key in the
-    settings of the attachment that wrote the row. Here one attachment stores a row in UTC and a
-    second one stores the same instant at +02:00; an index on CAST(TS AS TIMESTAMP) then holds two
-    different keys for it, so a query through the index finds one row where a natural scan finds two.
-    The same happens with CAST(V AS INTEGER) when the second attachment rounds DECFLOAT down.
-    Test checks that the plan through the index and the natural plan return the same count.
+    An index key is computed in the session that stores the row and looked up in the session that
+    reads it, so an expression or condition that depends on the session (its time zone, its DECFLOAT
+    rounding, the current date) stores different keys for the same value and a query through the
+    index misses rows. CREATE INDEX now refuses such an expression or condition.
+    Test checks three refused shapes - a cast from a type with a time zone, a DECFLOAT cast that
+    rounds, and CURRENT_DATE in a partial index (issue 9355) - and two that stay allowed.
 NOTES:
-    No parallel workers are involved (ParallelWorkers = 1). Issue 9280 is the same bug inside one
-    parallel CREATE INDEX, where the workers use default settings.
-    Related: issues 9355 and 9356 (partial indexes on CURRENT_DATE / CURRENT_TIMESTAMP).
-    Confirmed bug on 4.0.7.3271, 5.0.4.1812 and 6.0.0.2550-427c899: through the index 1, natural 2.
-    If the fix refuses such indexes instead, the expected output has to change with it.
+    Before the fix, a second attachment at +02:00 (or rounding DECFLOAT down) made the index return
+    1 row where a natural scan returned 2; confirmed on 4.0.7.3271, 5.0.4.1812 and 6.0.0.2550-427c899.
+    Checked on 6.0.0.2550-427c899 with the fix.
 """
 
 import pytest
@@ -24,44 +22,43 @@ from firebird.qa import *
 
 db = db_factory()
 
-act = python_act('db', substitutions = [('[ \t]+', ' ')])
+test_script = """
+    set list on;
+    create table t (id integer, ts timestamp with time zone, v decfloat(16), due date);
+    commit;
 
-expected_stdout = """
-    TZ_INDEX 2
-    TZ_NATURAL 2
-    DF_INDEX 2
-    DF_NATURAL 2
+    create index t_local on t computed by (cast(ts as timestamp));
+    create index d_int on t computed by (cast(v as integer));
+    create index t_due on t (due) where due <= current_date;
+
+    create index t_hour on t computed by (extract(hour from ts));
+    create index d_trunc on t computed by (trunc(v));
+    commit;
+
+    select trim(rdb$index_name) as created from rdb$indices where rdb$relation_name = 'T' order by 1;
 """
 
-@pytest.mark.version('>=4.0')
+act = isql_act('db', test_script, substitutions = [('[ \t]+', ' ')])
+
+expected_stdout = """
+    Statement failed, SQLSTATE = 42000
+    unsuccessful metadata update
+    -CREATE INDEX "PUBLIC"."T_LOCAL" failed
+    -Expression or condition of index "PUBLIC"."T_LOCAL" depends on the session time zone, which can differ between sessions
+    Statement failed, SQLSTATE = 42000
+    unsuccessful metadata update
+    -CREATE INDEX "PUBLIC"."D_INT" failed
+    -Expression or condition of index "PUBLIC"."D_INT" depends on the DECFLOAT rounding mode, which can differ between sessions
+    Statement failed, SQLSTATE = 42000
+    unsuccessful metadata update
+    -CREATE INDEX "PUBLIC"."T_DUE" failed
+    -Expression or condition of index "PUBLIC"."T_DUE" depends on CURRENT_DATE, which can differ between sessions
+    CREATED D_TRUNC
+    CREATED T_HOUR
+"""
+
+@pytest.mark.version('>=6.0')
 def test_1(act: Action):
-    conn = f"connect '{act.db.dsn}' user '{act.db.user}' password '{act.db.password}';"
-    test_script = f"""
-        set list on;
-        set time zone 'UTC';
-        create table t (id integer, ts timestamp with time zone);
-        create index t_local on t computed by (cast(ts as timestamp));
-        create table d (id integer, v decfloat(16));
-        create index d_int on d computed by (cast(v as integer));
-        commit;
-        insert into t values (1, timestamp '2026-01-01 12:00:00 UTC');
-        insert into d values (1, 2.5);
-        commit;
-
-        {conn}
-        set time zone '+02:00';
-        set decfloat round floor;
-        insert into t values (2, timestamp '2026-01-01 12:00:00 UTC');
-        insert into d values (2, 2.5);
-        commit;
-
-        {conn}
-        set time zone 'UTC';
-        select count(*) as tz_index from t where cast(ts as timestamp) = timestamp '2026-01-01 12:00:00' plan (t index (t_local));
-        select count(*) as tz_natural from t where cast(ts as timestamp) = timestamp '2026-01-01 12:00:00' plan (t natural);
-        select count(*) as df_index from d where cast(v as integer) = 3 plan (d index (d_int));
-        select count(*) as df_natural from d where cast(v as integer) = 3 plan (d natural);
-    """
     act.expected_stdout = expected_stdout
-    act.isql(switches = ['-q'], input = test_script, combine_output = True)
+    act.execute(combine_output = True)
     assert act.clean_stdout == act.clean_expected_stdout
