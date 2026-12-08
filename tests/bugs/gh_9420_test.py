@@ -15,7 +15,7 @@ DESCRIPTION:
 NOTES:
     Before the fix, a second attachment at +02:00 (or rounding DECFLOAT down) made the index return
     1 row where a natural scan returned 2; confirmed on 4.0.7.3271, 5.0.4.1812 and 6.0.0.2550-427c899.
-    Checked on 6.0.0.2550-427c899 with the fix.
+    Checked on 6.0.0.2550: 427c899 with the fix (fix/session-dependent-index-keys 36bcad47) applied.
 """
 
 import pytest
