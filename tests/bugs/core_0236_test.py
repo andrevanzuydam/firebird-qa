@@ -15,8 +15,8 @@ JIRA:        CORE-236
 NOTES:
     Equality joins compared through a hash table cast both keys to one common type first, so they
     are not checked here: that's a separate change.
-    Confirmed bug on 6.0.0.2561-cfe5b4e429: every statement before the last two failed with
-    "numeric value is out of range".
+    Confirmed bug on 6.0.0.2561-cfe5b4e429: every checked statement failed with
+    "numeric value is out of range", as do the last two.
     Checked on 6.0.0.2561 with the fix.
 """
 
@@ -56,7 +56,7 @@ test_script = """
     select count(*) as cnt_less from a join b on a.n < b.m;
     select count(*) as edge_equal from e where b = n;
     select count(*) as edge_greater from e where b > n;
-    select count(*) as edge_less from e where n > b;
+    select count(*) as edge_less from e where b < n;
     select iif(cast(1 as numeric(18,5)) < '99999999999999.99', 1, 0) as cmp_string from rdb$database;
     select iif(cast(-1 as numeric(18,5)) > -99999999999999.99, 1, 0) as cmp_negative from rdb$database;
 
