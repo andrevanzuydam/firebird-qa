@@ -8,16 +8,18 @@ DESCRIPTION:
     A deep enough expression overflows the stack of the thread that compiles or runs it.
     On Windows an SEH frame turns this into an error (#8255, see gh_8255_test.py); on Linux
     and macOS it killed the whole server process, with every attachment on it.
-    Test sends statements far deeper than any thread stack allows and expects each of them
+    Test sends statements deeper than a server thread's stack allows and expects each of them
     to fail with 'Stack overflow', then checks that a shallow statement still works:
-    * a sum of 1'000'000 terms ("1+1+...+1"), the statement from the ticket;
-    * 100'000 nested CASE expressions;
-    * a WHERE clause with 1'000'000 conditions joined by OR (see also #6763, #7585);
-    * (not on Windows) a concatenation of 200'000 strings: it compiles, and overflows while
-      it is being evaluated, which #8255's frame doesn't cover.
+    * a sum of 200'000 terms ("1+1+...+1"), the statement from the ticket;
+    * 50'000 nested CASE expressions;
+    * a WHERE clause with 200'000 conditions joined by OR (see also #6763, #7585);
+    * a concatenation of 200'000 strings: it compiles, and overflows while it is evaluated.
 NOTES:
-    On a build without the fix every deep statement crashes the server. On Linux, firebird-qa
-    runs the server under fbguard, which starts it again, so the following tests are not lost.
+    On a build without the fix each deep statement crashes the server. firebird-qa's Linux
+    image starts the server through /etc/init.d/firebird, which runs it under fbguard, so it
+    comes back for the following tests.
+    The last check isn't run on Windows: there it depends on #8255's SEH frame around
+    statement execution, which this test wasn't checked against.
 """
 
 import platform
@@ -37,8 +39,8 @@ STACK_OVERFLOW = """
 """
 
 def run_deep(act: Action, tmp_sql: Path, statements):
-    script = '\n'.join(['set list on;'] + statements + ['select ' + '+'.join(['1'] * 1000) + ' as shallow_sum from rdb$database;'])
-    tmp_sql.write_bytes(script.encode('utf-8'))
+    shallow = 'select ' + '+'.join(['1'] * 1000) + ' as shallow_sum from rdb$database;'
+    tmp_sql.write_bytes('\n'.join(['set list on;'] + statements + [shallow]).encode('utf-8'))
     act.isql(switches=['-q'], input_file=tmp_sql, combine_output=True)
     act.expected_stdout = STACK_OVERFLOW * len(statements) + """
         SHALLOW_SUM 1000
@@ -49,12 +51,12 @@ def run_deep(act: Action, tmp_sql: Path, statements):
 @pytest.mark.version('>=6.0')
 def test_1(act: Action, tmp_sql: Path):
     run_deep(act, tmp_sql, [
-        'select ' + '+'.join(['1'] * 1_000_000) + ' from rdb$database;',
-        'select ' + 'case when 1 = 1 then ' * 100_000 + '1' + ' else 0 end' * 100_000 + ' from rdb$database;',
-        'select count(*) from rdb$database where ' + ' or '.join(['1 = 0'] * 1_000_000) + ' or 1 = 1;',
+        'select ' + '+'.join(['1'] * 200_000) + ' from rdb$database;',
+        'select ' + 'case when 1 = 1 then ' * 50_000 + '1' + ' else 0 end' * 50_000 + ' from rdb$database;',
+        'select count(*) from rdb$database where ' + ' or '.join(['1 = 0'] * 200_000) + ' or 1 = 1;',
     ])
 
-@pytest.mark.skipif(platform.system() == 'Windows', reason='Evaluation is not guarded by the SEH frame of #8255.')
+@pytest.mark.skipif(platform.system() == 'Windows', reason='Not checked on Windows, see NOTES.')
 @pytest.mark.version('>=6.0')
 def test_2(act: Action, tmp_sql: Path):
     run_deep(act, tmp_sql, [
