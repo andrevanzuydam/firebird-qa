@@ -40,6 +40,8 @@ test_script = """
     create table src (c char(10));
     create table rd (v numeric(18,1)); create index rd_v on rd (v);
     create table cl (b integer, a numeric(18,1)); create index cl_ba on cl (b, a);
+    create table cd (b integer, a numeric(18,1)); create descending index cd_ba on cd (b, a);
+    create table ch (b integer, a numeric(38,1)); create index ch_ba on ch (b, a);
     commit;
     insert into c1 values (0); insert into c1 values (1);
     insert into c2 values (0); insert into c2 values (1);
@@ -52,6 +54,7 @@ test_script = """
     insert into pk values (1); insert into pk values (2);
     insert into src values ('1');
     insert into cl values (1, 0.5); insert into cl values (2, 0.5); insert into cl values (1, 0.0);
+    insert into cd select b, a from cl; insert into ch select b, a from cl; insert into ch values (2, 0.0);
     insert into rd values (0);
     insert into rd select 1 from rdb$types rows 100;
     commit;
@@ -75,6 +78,10 @@ test_script = """
     select count(*) as eq_or_string from cl where a = '0.5' and (b = 1 or b = 2);
     select count(*) as eq_or_double from cl where a = cast(0.5 as double precision) and (b = 1 or b = 2);
     select count(*) as lt_or_string from cl where a < '0.4' and (b = 1 or b = 2);
+    select count(*) as eq_or_swapped from cl where a = '0.5' and (b = 2 or b = 1);
+    select count(*) as eq_or_desc from cd where a = '0.5' and (b = 1 or b = 2);
+    select count(*) as lt_or_int128 from ch where a < 0.51 and (b = 1 or b = 2);
+    select count(*) as in_or_double from cl where (b = 1 or b = 2) and a in (cast(0.5 as double precision), 0.7);
     -- controls: values rounded away from the range, a CHAR join into a BIGINT key
     select count(*) as lt_rounded_away from c1 where v < 0.96;
     select count(*) as gt_rounded_away from h1 where v > 0.04;
@@ -135,6 +142,14 @@ expected_stdout = """
     EQ_OR_DOUBLE 2
     PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
     LT_OR_STRING 1
+    PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
+    EQ_OR_SWAPPED 2
+    PLAN ("PUBLIC"."CD" INDEX ("PUBLIC"."CD_BA", "PUBLIC"."CD_BA"))
+    EQ_OR_DESC 2
+    PLAN ("PUBLIC"."CH" INDEX ("PUBLIC"."CH_BA", "PUBLIC"."CH_BA"))
+    LT_OR_INT128 4
+    PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
+    IN_OR_DOUBLE 2
     PLAN ("PUBLIC"."C1" INDEX ("PUBLIC"."C1_V"))
     LT_ROUNDED_AWAY 1
     PLAN ("PUBLIC"."H1" INDEX ("PUBLIC"."H1_V"))
