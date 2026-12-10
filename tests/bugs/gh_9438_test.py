@@ -12,7 +12,9 @@ DESCRIPTION:
     on a scale 0 column, for INTEGER columns, which are keyed as doubles, and for a DECFLOAT value
     on a DOUBLE PRECISION column. Under an OR the optimizer copied the index segment without
     the column's scale, so even an equality there was keyed at the value's own scale and missed
-    rows. Every count below is
+    rows. An INT128 value finer than scale -18 against a BIGINT column was keyed at its own scale
+    and clamped to the end of the key range, and against a column keyed as doubles it became a
+    double other than the column value's: both missed rows even on an equality. Every count below is
     what the natural plan gives; each query must use the index. Values that convert exactly, "<=",
     values rounded away from the range, and a CHAR join into a BIGINT key are controls, and a value
     that converts exactly must still read only the keys inside the range.
@@ -42,6 +44,8 @@ test_script = """
     create table cl (b integer, a numeric(18,1)); create index cl_ba on cl (b, a);
     create table cd (b integer, a numeric(18,1)); create descending index cd_ba on cd (b, a);
     create table ch (b integer, a numeric(38,1)); create index ch_ba on ch (b, a);
+    create table zb (v bigint); create index zb_v on zb (v);
+    create table z42 (v numeric(4,2)); create index z42_v on z42 (v);
     commit;
     insert into c1 values (0); insert into c1 values (1);
     insert into c2 values (0); insert into c2 values (1);
@@ -55,6 +59,8 @@ test_script = """
     insert into src values ('1');
     insert into cl values (1, 0.5); insert into cl values (2, 0.5); insert into cl values (1, 0.0);
     insert into cd select b, a from cl; insert into ch select b, a from cl; insert into ch values (2, 0.0);
+    insert into zb values (4); insert into zb values (5); insert into zb values (6);
+    insert into z42 values (-0.08); insert into z42 values (-0.07); insert into z42 values (-0.06);
     insert into rd values (0);
     insert into rd select 1 from rdb$types rows 100;
     commit;
@@ -82,6 +88,10 @@ test_script = """
     select count(*) as eq_or_desc from cd where a = '0.5' and (b = 1 or b = 2);
     select count(*) as lt_or_int128 from ch where a < 0.51 and (b = 1 or b = 2);
     select count(*) as in_or_double from cl where (b = 1 or b = 2) and a in (cast(0.5 as double precision), 0.7);
+    select count(*) as eq_bigint_int128 from zb where v = cast(5 as numeric(38,25));
+    select count(*) as le_bigint_int128 from zb where v <= cast(5 as numeric(38,25));
+    select count(*) as eq_numeric4_int128 from z42 where v = cast(-0.07 as numeric(38,38));
+    select count(*) as ge_numeric4_int128 from z42 where v >= cast(-0.07 as numeric(38,38));
     -- controls: values rounded away from the range, a CHAR join into a BIGINT key
     select count(*) as lt_rounded_away from c1 where v < 0.96;
     select count(*) as gt_rounded_away from h1 where v > 0.04;
@@ -150,6 +160,14 @@ expected_stdout = """
     LT_OR_INT128 4
     PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
     IN_OR_DOUBLE 2
+    PLAN ("PUBLIC"."ZB" INDEX ("PUBLIC"."ZB_V"))
+    EQ_BIGINT_INT128 1
+    PLAN ("PUBLIC"."ZB" INDEX ("PUBLIC"."ZB_V"))
+    LE_BIGINT_INT128 2
+    PLAN ("PUBLIC"."Z42" INDEX ("PUBLIC"."Z42_V"))
+    EQ_NUMERIC4_INT128 1
+    PLAN ("PUBLIC"."Z42" INDEX ("PUBLIC"."Z42_V"))
+    GE_NUMERIC4_INT128 2
     PLAN ("PUBLIC"."C1" INDEX ("PUBLIC"."C1_V"))
     LT_ROUNDED_AWAY 1
     PLAN ("PUBLIC"."H1" INDEX ("PUBLIC"."H1_V"))
