@@ -10,7 +10,9 @@ DESCRIPTION:
     rounded to: on a NUMERIC(18,1) column holding 0 and 1, "v < 0.01" was looked up as "v < 0.0"
     and found nothing, although 0 < 0.01. Same for ">" and for strings, DOUBLE and DECFLOAT values
     on a scale 0 column, for INTEGER columns, which are keyed as doubles, and for a DECFLOAT value
-    on a DOUBLE PRECISION column. Every count below is
+    on a DOUBLE PRECISION column. Under an OR the optimizer copied the index segment without
+    the column's scale, so even an equality there was keyed at the value's own scale and missed
+    rows. Every count below is
     what the natural plan gives; each query must use the index. Values that convert exactly, "<=",
     values rounded away from the range, and a CHAR join into a BIGINT key are controls, and a value
     that converts exactly must still read only the keys inside the range.
@@ -37,6 +39,7 @@ test_script = """
     create table pk (id bigint primary key);
     create table src (c char(10));
     create table rd (v numeric(18,1)); create index rd_v on rd (v);
+    create table cl (b integer, a numeric(18,1)); create index cl_ba on cl (b, a);
     commit;
     insert into c1 values (0); insert into c1 values (1);
     insert into c2 values (0); insert into c2 values (1);
@@ -48,6 +51,7 @@ test_script = """
     insert into dbl values (0); insert into dbl values (1);
     insert into pk values (1); insert into pk values (2);
     insert into src values ('1');
+    insert into cl values (1, 0.5); insert into cl values (2, 0.5); insert into cl values (1, 0.0);
     insert into rd values (0);
     insert into rd select 1 from rdb$types rows 100;
     commit;
@@ -68,6 +72,9 @@ test_script = """
     select count(*) as lt_padded_string from c1 where v < ' 0.01 ';
     select count(*) as gt_value_left from c1 where 0.96 < v;
     select count(*) as gt_int128 from h1 where v > 0.96;
+    select count(*) as eq_or_string from cl where a = '0.5' and (b = 1 or b = 2);
+    select count(*) as eq_or_double from cl where a = cast(0.5 as double precision) and (b = 1 or b = 2);
+    select count(*) as lt_or_string from cl where a < '0.4' and (b = 1 or b = 2);
     -- controls: values rounded away from the range, a CHAR join into a BIGINT key
     select count(*) as lt_rounded_away from c1 where v < 0.96;
     select count(*) as gt_rounded_away from h1 where v > 0.04;
@@ -122,6 +129,12 @@ expected_stdout = """
     GT_VALUE_LEFT 1
     PLAN ("PUBLIC"."H1" INDEX ("PUBLIC"."H1_V"))
     GT_INT128 1
+    PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
+    EQ_OR_STRING 2
+    PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
+    EQ_OR_DOUBLE 2
+    PLAN ("PUBLIC"."CL" INDEX ("PUBLIC"."CL_BA", "PUBLIC"."CL_BA"))
+    LT_OR_STRING 1
     PLAN ("PUBLIC"."C1" INDEX ("PUBLIC"."C1_V"))
     LT_ROUNDED_AWAY 1
     PLAN ("PUBLIC"."H1" INDEX ("PUBLIC"."H1_V"))
