@@ -1,8 +1,8 @@
 #coding:utf-8
 
 """
-ID:          issue-NNNN
-ISSUE:       https://github.com/FirebirdSQL/firebird/issues/NNNN
+ID:          issue-9454
+ISSUE:       https://github.com/FirebirdSQL/firebird/issues/9454
 TITLE:       Dropping a column erases every CHECK constraint of its table
 DESCRIPTION:
     Dropping a column must remove only the CHECK constraints that read it. Test creates a table
