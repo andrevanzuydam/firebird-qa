@@ -48,6 +48,7 @@ test_script = """
         ts timestamp default 'now',
         s smallint default -32768,
         n numeric(5,2) default 1.234,
+        third numeric(9,2) default 0.333333333333333333333,
         b boolean default 'true',
         u varchar(63) default user,
         bl blob sub_type text default 'any text'
@@ -56,7 +57,7 @@ test_script = """
     alter domain d_widen set default 99999 type int;
     commit;
     insert into t_good (id) values (1);
-    select s, n, b, cast(bl as varchar(10)) as bl, iif(d = current_date, 'ok', 'bad') as d_today from t_good;
+    select s, n, third, b, cast(bl as varchar(10)) as bl, iif(d = current_date, 'ok', 'bad') as d_today from t_good;
 """
 
 act = isql_act('db', test_script, substitutions = [('[ \t]+', ' ')])
@@ -102,6 +103,7 @@ expected_stdout = """
 
     S                               -32768
     N                               1.23
+    THIRD                           0.33
     B                               <true>
     BL                              any text
     D_TODAY                         ok
