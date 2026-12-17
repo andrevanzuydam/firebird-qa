@@ -8,7 +8,8 @@ DESCRIPTION:
     A constant DEFAULT was stored as written and converted only when an INSERT or a call used it,
     so the DDL passed and every later INSERT that needed the default failed. Test defines defaults
     their column, domain or parameter type can't hold - each DDL must fail - and defaults that
-    are valid, which must still be accepted and used.
+    are valid, which must still be accepted and used. ALTER TABLE checks a default against the
+    column's type after all its clauses.
     Duplicates: #4455 (CORE-4128).
 JIRA:        CORE-1075
 NOTES:
@@ -56,8 +57,17 @@ test_script = """
     create domain d_widen smallint;
     alter domain d_widen set default 99999 type int;
     commit;
+
+    -- ALTER TABLE checks a default against the column's type after the whole statement
+    create table t_alter (id int, c varchar(1) character set ascii, e varchar(1) character set ascii);
+    commit;
+    alter table t_alter alter c set default 'xx', alter c type varchar(2) character set ascii;
+    alter table t_alter alter e set default 'xxx', alter e type varchar(2) character set ascii;
+    commit;
     insert into t_good (id) values (1);
     select s, n, third, b, cast(bl as varchar(10)) as bl, iif(d = current_date, 'ok', 'bad') as d_today from t_good;
+    insert into t_alter (id) values (1);
+    select c from t_alter;
 """
 
 act = isql_act('db', test_script, substitutions = [('[ \t]+', ' ')])
@@ -100,6 +110,12 @@ expected_stdout = """
     Statement failed, SQLSTATE = 22018
     CREATE FUNCTION "PUBLIC"."F_BAD" failed
     -conversion error from string "maybe"
+    Statement failed, SQLSTATE = 22001
+    unsuccessful metadata update
+    -ALTER TABLE "PUBLIC"."T_ALTER" failed
+    -arithmetic exception, numeric overflow, or string truncation
+    -string right truncation
+    -expected length 2, actual 3
 
     S                               -32768
     N                               1.23
@@ -107,6 +123,10 @@ expected_stdout = """
     B                               <true>
     BL                              any text
     D_TODAY                         ok
+
+
+
+    C                               xx
 """
 
 @pytest.mark.version('>=6.0')
